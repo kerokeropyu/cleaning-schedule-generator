@@ -8,16 +8,12 @@ from typing import List, Dict
 
 from tkcalendar import DateEntry
 
-from config import (
-    DEFAULT_MALE_MEMBERS,
-    DEFAULT_FEMALE_MEMBERS,
-    DEFAULT_MALE_PLACES,
-    DEFAULT_FEMALE_PLACES,
-)
+from config import load_config, save_members_and_ng, save_places
 from scheduler import CleaningScheduler
 from excel_exporter import create_schedule_excel
 from gui.member_manager import MemberManagerWindow
 from gui.place_manager import PlaceManagerWindow
+
 
 
 class CleaningSchedulerGUI:
@@ -30,17 +26,20 @@ class CleaningSchedulerGUI:
 
         self._set_window_icon()
 
-        # メンバー状態
-        self.male_members: List[dict] = deepcopy(DEFAULT_MALE_MEMBERS)
-        self.female_members: List[dict] = deepcopy(DEFAULT_FEMALE_MEMBERS)
+        # config.yaml 読み込み
+        cfg = load_config()
+
+        # メンバー状態（activeフラグ付きの dict のまま使う）
+        self.male_members: List[dict] = deepcopy(cfg.male_members)
+        self.female_members: List[dict] = deepcopy(cfg.female_members)
 
         # 掃除場所状態
-        self.male_places: List[str] = list(DEFAULT_MALE_PLACES)
-        self.female_places: List[str] = list(DEFAULT_FEMALE_PLACES)
+        self.male_places: List[str] = list(cfg.male_places)
+        self.female_places: List[str] = list(cfg.female_places)
 
-        # NG場所設定: {name: [place1, place2], ...}
-        self.male_place_ng: Dict[str, List[str]] = {}
-        self.female_place_ng: Dict[str, List[str]] = {}
+        # NG場所設定
+        self.male_place_ng: Dict[str, List[str]] = deepcopy(cfg.male_place_ng)
+        self.female_place_ng: Dict[str, List[str]] = deepcopy(cfg.female_place_ng)
 
         # スケジュールと期間
         self.schedule_data: List[dict] = []
@@ -173,6 +172,17 @@ class CleaningSchedulerGUI:
         self.male_place_ng = deepcopy(male_place_ng)
         self.female_place_ng = deepcopy(female_place_ng)
 
+        # ここで config.yaml にも反映
+        try:
+            save_members_and_ng(
+                male_members=self.male_members,
+                female_members=self.female_members,
+                male_place_ng=self.male_place_ng,
+                female_place_ng=self.female_place_ng,
+            )
+        except Exception as e:
+            messagebox.showerror("エラー", f"config.yaml への保存に失敗しました:\n{e}")
+
     def _open_place_manager(self):
         PlaceManagerWindow(
             self.root,
@@ -184,6 +194,15 @@ class CleaningSchedulerGUI:
     def _update_places(self, male_places: List[str], female_places: List[str]):
         self.male_places = list(male_places)
         self.female_places = list(female_places)
+
+        # config.yaml にも反映
+        try:
+            save_places(
+                male_places=self.male_places,
+                female_places=self.female_places,
+            )
+        except Exception as e:
+            messagebox.showerror("エラー", f"config.yaml への保存に失敗しました:\n{e}")
 
     # --- スケジュール生成 ----------------------------------------------------
 

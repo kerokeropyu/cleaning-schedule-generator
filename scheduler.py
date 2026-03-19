@@ -19,15 +19,6 @@ class CleaningScheduler:
         stairs_split_threshold: int = STAIRS_SPLIT_THRESHOLD,
         male_places_extended: List[str] | None = None,
     ):
-        """
-        Args:
-            male_members: [{"name": str, "active": bool}, ...]
-            female_members: [{"name": str, "active": bool}, ...]
-            male_places: [str, ...]  # GUIで管理した男性用掃除場所
-            female_places: [str, ...]
-            male_place_ng: {member_name: [place1, place2, ...], ...}
-            female_place_ng: 同上
-        """
         self.male_members = [m for m in male_members if m.get("active")]
         self.female_members = [m for m in female_members if m.get("active")]
 
@@ -37,9 +28,7 @@ class CleaningScheduler:
         self.stairs_split_threshold = stairs_split_threshold
         self.male_places_extended = male_places_extended or DEFAULT_MALE_PLACES_EXTENDED
 
-        # 男性側の掃除場所を人数によって調整（階段室分割ロジック）
         if len(self.male_members) >= self.stairs_split_threshold:
-            # extended を優先しつつ、GUI側で追加された場所も残したいのでマージする
             merged = list(self.male_places_extended)
             for p in male_places:
                 if p not in merged:
@@ -52,24 +41,15 @@ class CleaningScheduler:
 
     @staticmethod
     def normalize_to_monday(d: date) -> date:
-        """任意の日付 d を、その週の月曜日に正規化する"""
         return d - timedelta(days=d.weekday())
 
     def generate_schedule(self, start_date: date, weeks: int) -> Tuple[list, date, date]:
-        """
-        当番表を生成する（週はすべて「月〜金」の5日扱い）
-
-        Returns:
-            schedule: list[dict]
-            first_monday: date
-            last_friday: date
-        """
         base_monday = self.normalize_to_monday(start_date)
 
         schedule: list[dict] = []
         for week in range(weeks):
             week_start = base_monday + timedelta(weeks=week)
-            week_end = week_start + timedelta(days=4)  # 金曜
+            week_end = week_start + timedelta(days=4)
             date_range = f"{week_start.strftime('%Y/%m/%d')}-{week_end.strftime('%m/%d')}"
 
             male_week = self._generate_rotation_for_week(
@@ -105,11 +85,6 @@ class CleaningScheduler:
         gender: str,
         place_ng: Dict[str, List[str]],
     ) -> List[dict]:
-        """
-        1週間分のローテーションを生成（NG場所を考慮）
-
-        NGで全員がその場所を担当できない場合、その場所は空欄（割り当てなし）。
-        """
         result: List[dict] = []
         num_members = len(members)
         num_places = len(places)
@@ -118,9 +93,7 @@ class CleaningScheduler:
             return result
 
         for i, place in enumerate(places):
-            # ベースインデックス
             base_index = (week_index + i) % num_members
-
             assigned_member: str | None = None
 
             for offset in range(num_members):
@@ -133,7 +106,6 @@ class CleaningScheduler:
                 break
 
             if assigned_member is None:
-                # 全員NGの場合は空欄扱いにする
                 continue
 
             result.append(

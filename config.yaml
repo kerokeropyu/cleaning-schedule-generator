@@ -1,0 +1,41 @@
+male_members:
+- name: Aさん
+  active: true
+- name: Bさん
+  active: true
+- name: Cさん
+  active: true
+- name: 田中
+  active: true
+female_members:
+- name: Eさん
+  active: true
+- name: Fさん
+  active: true
+- name: Gさん
+  active: true
+- name: Hさん
+  active: true
+- name: Iさん
+  active: true
+male_places:
+- 男子トイレ
+- サポート
+- 階段室
+- 駐車場
+- 総務室
+female_places:
+- 女性トイレ
+- 女性お客様トイレ
+- 会議室
+- 花の世話
+- ロビー
+male_place_ng: {}
+female_place_ng: {}
+stairs_split_threshold: 6
+male_places_extended:
+- 男子トイレ
+- 階段室(1-2F)
+- 階段室(3-5F)
+- 駐車場
+- 総務室
