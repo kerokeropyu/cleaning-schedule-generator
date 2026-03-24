@@ -39,3 +39,5 @@ male_places_extended:
 - 階段室(3-5F)
 - 駐車場
 - 総務室
+# 土日・祝日を掃除スケジュールから除外するか（true=除外する）
+skip_weekends_holidays: true
