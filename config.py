@@ -1,7 +1,7 @@
 # config.py
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 import sys
 from typing import List, Dict, Any
@@ -34,6 +34,8 @@ DEFAULT_MALE_PLACES_EXTENDED = [
     "総務室",
 ]
 
+DEFAULT_SKIP_WEEKENDS_HOLIDAYS = True
+
 
 def _app_dir() -> Path:
     if getattr(sys, "frozen", False):
@@ -55,6 +57,7 @@ class AppConfig:
     female_place_ng: Dict[str, List[str]]
     stairs_split_threshold: int
     male_places_extended: List[str]
+    skip_weekends_holidays: bool = field(default=True)
 
 
 _SAMPLE_YAML = """# 掃除当番表設定ファイル（サンプル）
@@ -107,6 +110,9 @@ male_places_extended:
   - "階段室(3-5F)"
   - "駐車場"
   - "総務室"
+
+# 土日・祝日を掃除スケジュールから除外するか（true=除外する）
+skip_weekends_holidays: true
 """
 
 
@@ -129,6 +135,7 @@ def load_config() -> AppConfig:
     female_place_ng = data.get("female_place_ng", {}) or {}
     stairs_split_threshold = data.get("stairs_split_threshold", STAIRS_SPLIT_THRESHOLD)
     male_places_extended = data.get("male_places_extended", DEFAULT_MALE_PLACES_EXTENDED)
+    skip_weekends_holidays = data.get("skip_weekends_holidays", DEFAULT_SKIP_WEEKENDS_HOLIDAYS)
 
     return AppConfig(
         male_members=male_members,
@@ -139,6 +146,7 @@ def load_config() -> AppConfig:
         female_place_ng=female_place_ng,
         stairs_split_threshold=stairs_split_threshold,
         male_places_extended=male_places_extended,
+        skip_weekends_holidays=skip_weekends_holidays,
     )
 
 
@@ -161,6 +169,7 @@ def save_members_and_ng(
         yaml.safe_dump(data, allow_unicode=True, sort_keys=False),
         encoding="utf-8",
     )
+
 
 def save_places(
     male_places: List[str],
