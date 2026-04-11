@@ -10,7 +10,7 @@ from tkcalendar import DateEntry
 
 from config import load_config, save_members_and_ng, save_places
 from scheduler import CleaningScheduler
-from excel_exporter import create_schedule_excel
+from excel_exporter import create_schedule_excel, create_schedule_excel_from_template
 from gui.member_manager import MemberManagerWindow
 from gui.place_manager import PlaceManagerWindow
 
@@ -281,7 +281,20 @@ class CleaningSchedulerGUI:
             return
 
         try:
-            create_schedule_excel(filename, self.schedule_data)
-            messagebox.showinfo("成功", f"Excelファイルを保存しました:\n{filename}")
+            # まずテンプレートベース出力を試みる
+            used_template = create_schedule_excel_from_template(filename, self.schedule_data)
+            if used_template:
+                messagebox.showinfo(
+                    "成功",
+                    f"テンプレートを使ってExcelファイルを保存しました:\n{filename}",
+                )
+            else:
+                # template/ フォルダがない場合は従来の形式で出力
+                create_schedule_excel(filename, self.schedule_data)
+                messagebox.showinfo(
+                    "成功",
+                    f"Excelファイルを保存しました（テンプレートなし）:\n{filename}\n\n"
+                    f"ヒント: template/ フォルダにテンプレートファイルを置くと自動で使用されます。",
+                )
         except Exception as e:
             messagebox.showerror("エラー", f"Excelファイルの保存に失敗しました:\n{e}")
