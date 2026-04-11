@@ -64,6 +64,11 @@ $RECYCLE.BIN/
 cleaning_schedule_*.xlsx
 schedule_*.xlsx
 
+# テンプレートファイル（個人名を含むため絶対にgitにあげない）
+template/
+*.template.xlsx
+掃除担当箇所*.xlsx
+
 # Config (個人情報を含む可能性があるため除外する場合)
 # config.yaml
 
