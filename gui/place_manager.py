@@ -3,22 +3,22 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from typing import List, Callable
 
-from dialogs import simple_input_dialog
+from dialogs import place_input_dialog
 
 
 class PlaceManagerWindow(tk.Toplevel):
     """
     掃除場所管理ウィンドウ
     - 男性用 / 女性用の場所をタブで切り替え
-    - CRUD で場所名を編集可能
+    - フロア・場所名・サポートを CRUD 編集可能
     """
 
     def __init__(
         self,
         parent,
-        male_places: List[str],
-        female_places: List[str],
-        on_save: Callable[[List[str], List[str]], None],
+        male_places: List[dict],
+        female_places: List[dict],
+        on_save: Callable[[List[dict], List[dict]], None],
     ):
         super().__init__(parent)
         self.title("掃除場所管理")
@@ -51,17 +51,20 @@ class PlaceManagerWindow(tk.Toplevel):
 
         bottom = ttk.Frame(self)
         bottom.grid(row=1, column=0, sticky=(tk.E, tk.S), padx=10, pady=(0, 10))
-        close_btn = ttk.Button(bottom, text="保存して閉じる", command=self._save_and_close)
-        close_btn.grid(row=0, column=0, sticky=tk.E)
+        ttk.Button(bottom, text="保存して閉じる", command=self._save_and_close).grid(row=0, column=0, sticky=tk.E)
 
         self.columnconfigure(0, weight=1)
         self.rowconfigure(0, weight=1)
 
     def _setup_place_tab(self, frame, is_male: bool):
-        columns = ("place",)
+        columns = ("floor", "place", "support")
         tree = ttk.Treeview(frame, columns=columns, show="headings", height=10)
-        tree.heading("place", text="掃除場所")
-        tree.column("place", width=200, anchor=tk.W)
+        tree.heading("floor",   text="フロア")
+        tree.heading("place",   text="掃除場所")
+        tree.heading("support", text="サポート")
+        tree.column("floor",   width=90,  anchor=tk.CENTER)
+        tree.column("place",   width=200, anchor=tk.W)
+        tree.column("support", width=100, anchor=tk.CENTER)
 
         scrollbar = ttk.Scrollbar(frame, orient=tk.VERTICAL, command=tree.yview)
         tree.configure(yscroll=scrollbar.set)
@@ -69,28 +72,20 @@ class PlaceManagerWindow(tk.Toplevel):
         tree.grid(row=0, column=0, columnspan=4, sticky=(tk.N, tk.S, tk.E, tk.W))
         scrollbar.grid(row=0, column=4, sticky=(tk.N, tk.S))
 
-        add_text = "＋"
-        edit_text = "✎"
-        delete_text = "🗑"
-
         if is_male:
             self.male_place_tree = tree
-            add_cmd = self._add_male_place
+            add_cmd  = self._add_male_place
             edit_cmd = self._edit_male_place
-            del_cmd = self._delete_male_place
+            del_cmd  = self._delete_male_place
         else:
             self.female_place_tree = tree
-            add_cmd = self._add_female_place
+            add_cmd  = self._add_female_place
             edit_cmd = self._edit_female_place
-            del_cmd = self._delete_female_place
+            del_cmd  = self._delete_female_place
 
-        add_btn = ttk.Button(frame, text=add_text, width=3, command=add_cmd)
-        edit_btn = ttk.Button(frame, text=edit_text, width=3, command=edit_cmd)
-        delete_btn = ttk.Button(frame, text=delete_text, width=3, command=del_cmd)
-
-        add_btn.grid(row=1, column=0, pady=10, padx=2, sticky=tk.W)
-        edit_btn.grid(row=1, column=1, pady=10, padx=2, sticky=tk.W)
-        delete_btn.grid(row=1, column=2, pady=10, padx=2, sticky=tk.W)
+        ttk.Button(frame, text="＋",  width=3, command=add_cmd).grid( row=1, column=0, pady=10, padx=2, sticky=tk.W)
+        ttk.Button(frame, text="✎",  width=3, command=edit_cmd).grid(row=1, column=1, pady=10, padx=2, sticky=tk.W)
+        ttk.Button(frame, text="🗑", width=3, command=del_cmd).grid( row=1, column=2, pady=10, padx=2, sticky=tk.W)
 
         frame.columnconfigure(0, weight=1)
         frame.rowconfigure(0, weight=1)
@@ -99,26 +94,25 @@ class PlaceManagerWindow(tk.Toplevel):
         for item in self.male_place_tree.get_children():
             self.male_place_tree.delete(item)
         for p in self.male_places:
-            self.male_place_tree.insert("", tk.END, values=(p,))
+            self.male_place_tree.insert("", tk.END, values=(p["floor"], p["name"], p["support"]))
 
         for item in self.female_place_tree.get_children():
             self.female_place_tree.delete(item)
         for p in self.female_places:
-            self.female_place_tree.insert("", tk.END, values=(p,))
+            self.female_place_tree.insert("", tk.END, values=(p["floor"], p["name"], p["support"]))
 
     @staticmethod
     def _get_selected_index(tree: ttk.Treeview) -> int | None:
         sel = tree.selection()
         if not sel:
             return None
-        item_id = sel[0]
-        return tree.index(item_id)
+        return tree.index(sel[0])
 
     # 男性用場所 CRUD
     def _add_male_place(self):
-        name = simple_input_dialog(self, "男性用掃除場所追加", "場所名を入力してください:")
-        if name:
-            self.male_places.append(name)
+        result = place_input_dialog(self, "男性用掃除場所追加")
+        if result:
+            self.male_places.append(result)
             self._load_places()
 
     def _edit_male_place(self):
@@ -127,9 +121,14 @@ class PlaceManagerWindow(tk.Toplevel):
             messagebox.showwarning("警告", "編集する場所を選択してください。", parent=self)
             return
         current = self.male_places[idx]
-        name = simple_input_dialog(self, "男性用掃除場所編集", "場所名を入力してください:", initial=current)
-        if name:
-            self.male_places[idx] = name
+        result = place_input_dialog(
+            self, "男性用掃除場所編集",
+            initial_name=current["name"],
+            initial_floor=current["floor"],
+            initial_support=current["support"],
+        )
+        if result:
+            self.male_places[idx] = result
             self._load_places()
 
     def _delete_male_place(self):
@@ -137,16 +136,16 @@ class PlaceManagerWindow(tk.Toplevel):
         if idx is None:
             messagebox.showwarning("警告", "削除する場所を選択してください。", parent=self)
             return
-        name = self.male_places[idx]
+        name = self.male_places[idx]["name"]
         if messagebox.askyesno("確認", f"{name} を削除しますか？", parent=self):
             del self.male_places[idx]
             self._load_places()
 
     # 女性用場所 CRUD
     def _add_female_place(self):
-        name = simple_input_dialog(self, "女性用掃除場所追加", "場所名を入力してください:")
-        if name:
-            self.female_places.append(name)
+        result = place_input_dialog(self, "女性用掃除場所追加")
+        if result:
+            self.female_places.append(result)
             self._load_places()
 
     def _edit_female_place(self):
@@ -155,9 +154,14 @@ class PlaceManagerWindow(tk.Toplevel):
             messagebox.showwarning("警告", "編集する場所を選択してください。", parent=self)
             return
         current = self.female_places[idx]
-        name = simple_input_dialog(self, "女性用掃除場所編集", "場所名を入力してください:", initial=current)
-        if name:
-            self.female_places[idx] = name
+        result = place_input_dialog(
+            self, "女性用掃除場所編集",
+            initial_name=current["name"],
+            initial_floor=current["floor"],
+            initial_support=current["support"],
+        )
+        if result:
+            self.female_places[idx] = result
             self._load_places()
 
     def _delete_female_place(self):
@@ -165,7 +169,7 @@ class PlaceManagerWindow(tk.Toplevel):
         if idx is None:
             messagebox.showwarning("警告", "削除する場所を選択してください。", parent=self)
             return
-        name = self.female_places[idx]
+        name = self.female_places[idx]["name"]
         if messagebox.askyesno("確認", f"{name} を削除しますか？", parent=self):
             del self.female_places[idx]
             self._load_places()

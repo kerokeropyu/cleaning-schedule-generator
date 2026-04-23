@@ -1,35 +1,57 @@
 male_members:
-- name: Aさん
+- name: テスト１
   active: true
-- name: Bさん
+- name: テスト２
   active: true
-- name: Cさん
+- name: テスト３
   active: true
-- name: 田中
+- name: テスト４
+  active: true
+- name: テスト４
   active: true
 female_members:
-- name: Eさん
+- name: テスト１
   active: true
-- name: Fさん
+- name: テスト２
   active: true
-- name: Gさん
+- name: テスト３
   active: true
-- name: Hさん
+- name: テスト４
   active: true
-- name: Iさん
+- name: テスト５
   active: true
 male_places:
-- 男子トイレ
-- サポート
-- 階段室
-- 駐車場
-- 総務室
+- name: トイレ（男性）
+  floor: ４F
+  support: ''
+- name: 総務室（北・南）
+  floor: ４F
+  support: ''
+- name: サポート（総務室窓）
+  floor: ４F
+  support: ''
+- name: 駐車場　履き掃除
+  floor: ４F
+  support: ''
+- name: 階段室
+  floor: １F-４F
+  support: ''
 female_places:
-- 女性トイレ
-- 女性お客様トイレ
-- 会議室
-- 花の世話
-- ロビー
+- name: 女性トイレ
+  floor: ''
+  support: ''
+- name: 女性お客様トイレ
+  floor: ''
+  support: ''
+- name: 会議室
+  floor: ''
+  support: ''
+- name: 花の世話
+  floor: ''
+  support: ''
+- name: ロビー
+  floor: ''
+  support: ''
 male_place_ng: {}
 female_place_ng: {}
 stairs_split_threshold: 6
@@ -39,5 +61,4 @@ male_places_extended:
 - 階段室(3-5F)
 - 駐車場
 - 総務室
-# 土日・祝日を掃除スケジュールから除外するか（true=除外する）
 skip_weekends_holidays: true

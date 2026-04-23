@@ -8,16 +8,6 @@ try:
 except ImportError:
     _JPHOLIDAY_AVAILABLE = False
 
-from config import STAIRS_SPLIT_THRESHOLD, DEFAULT_MALE_PLACES_EXTENDED
-
-
-def is_holiday_week(week_start: date) -> bool:
-    """月〜金のうち1日でも祝日でない平日があれば False（稼働週）。
-    全日が土日祝なら True（スキップ対象）。
-    ただしここでは週単位スキップではなく、is_skip_week として週を丸ごとスキップするかを判定。
-    実際には「週の月〜金が全部祝日」はほぼないので、週単位ではなく日ラベルに反映する想定。"""
-    return False  # 週単位スキップは不要、日付ラベルの表示制御で対応
-
 
 def week_label(week_start: date, skip_weekends_holidays: bool) -> str:
     """週の月〜金の範囲ラベルを生成。祝日除外モードでは祝日をラベルから省く。"""
@@ -25,7 +15,6 @@ def week_label(week_start: date, skip_weekends_holidays: bool) -> str:
     if not skip_weekends_holidays:
         return f"{week_start.strftime('%Y/%m/%d')}-{week_end.strftime('%m/%d')}"
 
-    # 月〜金の中で稼働日（祝日でない平日）を列挙
     working_days = []
     for i in range(5):
         d = week_start + timedelta(days=i)
@@ -34,7 +23,6 @@ def week_label(week_start: date, skip_weekends_holidays: bool) -> str:
         working_days.append(d)
 
     if not working_days:
-        # 全日祝日の場合
         return f"{week_start.strftime('%Y/%m/%d')}-{week_end.strftime('%m/%d')}（休）"
 
     first = working_days[0]
@@ -60,12 +48,10 @@ class CleaningScheduler:
         self,
         male_members: List[dict],
         female_members: List[dict],
-        male_places: List[str],
-        female_places: List[str],
+        male_places: List[dict],
+        female_places: List[dict],
         male_place_ng: Dict[str, List[str]],
         female_place_ng: Dict[str, List[str]],
-        stairs_split_threshold: int = STAIRS_SPLIT_THRESHOLD,
-        male_places_extended: List[str] | None = None,
         skip_weekends_holidays: bool = True,
     ):
         self.male_members = [m for m in male_members if m.get("active")]
@@ -73,21 +59,11 @@ class CleaningScheduler:
 
         self.male_place_ng = male_place_ng or {}
         self.female_place_ng = female_place_ng or {}
-
-        self.stairs_split_threshold = stairs_split_threshold
-        self.male_places_extended = male_places_extended or DEFAULT_MALE_PLACES_EXTENDED
         self.skip_weekends_holidays = skip_weekends_holidays
 
-        if len(self.male_members) >= self.stairs_split_threshold:
-            merged = list(self.male_places_extended)
-            for p in male_places:
-                if p not in merged:
-                    merged.append(p)
-            self.male_places = merged
-        else:
-            self.male_places = list(male_places)
-
-        self.female_places = list(female_places)
+        # dict形式の場所リストから名前のみ抽出して使用
+        self.male_places = [p["name"] for p in male_places]
+        self.female_places = [p["name"] for p in female_places]
 
     @staticmethod
     def normalize_to_monday(d: date) -> date:
@@ -97,14 +73,13 @@ class CleaningScheduler:
         base_monday = self.normalize_to_monday(start_date)
 
         schedule: list[dict] = []
-        rotation_index = 0  # 実際にスケジュールを割り当てた週のカウント（祝日週スキップ考慮）
-        calendar_week = 0   # カレンダー上の週オフセット
+        rotation_index = 0
+        calendar_week = 0
 
         while rotation_index < weeks:
             week_start = base_monday + timedelta(weeks=calendar_week)
             calendar_week += 1
 
-            # 月〜金が全て祝日の週はスキップ（週ごとスキップ）
             if self.skip_weekends_holidays and is_full_holiday_week(week_start):
                 continue
 

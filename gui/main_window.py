@@ -34,8 +34,8 @@ class CleaningSchedulerGUI:
         self.female_members: List[dict] = deepcopy(cfg.female_members)
 
         # 掃除場所状態
-        self.male_places: List[str] = list(cfg.male_places)
-        self.female_places: List[str] = list(cfg.female_places)
+        self.male_places: List[dict] = list(cfg.male_places)
+        self.female_places: List[dict] = list(cfg.female_places)
 
         # NG場所設定
         self.male_place_ng: Dict[str, List[str]] = deepcopy(cfg.male_place_ng)
@@ -149,12 +149,14 @@ class CleaningSchedulerGUI:
     # --- メンバー・場所管理 -------------------------------------------------
 
     def _open_member_manager(self):
+        male_place_names = [p["name"] for p in self.male_places]
+        female_place_names = [p["name"] for p in self.female_places]
         MemberManagerWindow(
             self.root,
             self.male_members,
             self.female_members,
-            self.male_places,
-            self.female_places,
+            male_place_names,
+            female_place_names,
             self.male_place_ng,
             self.female_place_ng,
             on_save=self._update_members_and_ng,
@@ -191,7 +193,7 @@ class CleaningSchedulerGUI:
             on_save=self._update_places,
         )
 
-    def _update_places(self, male_places: List[str], female_places: List[str]):
+    def _update_places(self, male_places: List[dict], female_places: List[dict]):
         self.male_places = list(male_places)
         self.female_places = list(female_places)
 

@@ -22,16 +22,19 @@ DEFAULT_FEMALE_MEMBERS = [
     {"name": "Iさん", "active": True},
 ]
 
-DEFAULT_MALE_PLACES = ["男子トイレ", "サポート", "階段室", "駐車場", "総務室"]
-DEFAULT_FEMALE_PLACES = ["女性トイレ", "女性お客様トイレ", "会議室", "花の世話", "ロビー"]
-
-STAIRS_SPLIT_THRESHOLD = 6
-DEFAULT_MALE_PLACES_EXTENDED = [
-    "男子トイレ",
-    "階段室(1-2F)",
-    "階段室(3-5F)",
-    "駐車場",
-    "総務室",
+DEFAULT_MALE_PLACES = [
+    {"name": "男子トイレ", "floor": "4F", "support": ""},
+    {"name": "サポート",   "floor": "サポート", "support": ""},
+    {"name": "階段室",     "floor": "1F-R", "support": ""},
+    {"name": "駐車場",     "floor": "1F", "support": ""},
+    {"name": "総務室",     "floor": "4F", "support": ""},
+]
+DEFAULT_FEMALE_PLACES = [
+    {"name": "女性トイレ",       "floor": "4F", "support": ""},
+    {"name": "女性お客様トイレ", "floor": "4F", "support": ""},
+    {"name": "会議室",           "floor": "4F", "support": ""},
+    {"name": "花の世話",         "floor": "4F", "support": ""},
+    {"name": "ロビー",           "floor": "4F", "support": ""},
 ]
 
 DEFAULT_SKIP_WEEKENDS_HOLIDAYS = True
@@ -51,12 +54,10 @@ def config_path() -> Path:
 class AppConfig:
     male_members: List[dict]
     female_members: List[dict]
-    male_places: List[str]
-    female_places: List[str]
+    male_places: List[dict]
+    female_places: List[dict]
     male_place_ng: Dict[str, List[str]]
     female_place_ng: Dict[str, List[str]]
-    stairs_split_threshold: int
-    male_places_extended: List[str]
     skip_weekends_holidays: bool = field(default=True)
 
 
@@ -86,34 +87,56 @@ female_members:
     active: true
 
 male_places:
-  - "男子トイレ"
-  - "サポート"
-  - "階段室"
-  - "駐車場"
-  - "総務室"
+  - name: "男子トイレ"
+    floor: "4F"
+    support: ""
+  - name: "サポート"
+    floor: "サポート"
+    support: ""
+  - name: "階段室"
+    floor: "1F-R"
+    support: ""
+  - name: "駐車場"
+    floor: "1F"
+    support: ""
+  - name: "総務室"
+    floor: "4F"
+    support: ""
 
 female_places:
-  - "女性トイレ"
-  - "女性お客様トイレ"
-  - "会議室"
-  - "花の世話"
-  - "ロビー"
+  - name: "女性トイレ"
+    floor: "4F"
+    support: ""
+  - name: "女性お客様トイレ"
+    floor: "4F"
+    support: ""
+  - name: "会議室"
+    floor: "4F"
+    support: ""
+  - name: "花の世話"
+    floor: "4F"
+    support: ""
+  - name: "ロビー"
+    floor: "4F"
+    support: ""
 
 male_place_ng: {}
 female_place_ng: {}
 
-stairs_split_threshold: 6
-
-male_places_extended:
-  - "男子トイレ"
-  - "階段室(1-2F)"
-  - "階段室(3-5F)"
-  - "駐車場"
-  - "総務室"
-
 # 土日・祝日を掃除スケジュールから除外するか（true=除外する）
 skip_weekends_holidays: true
 """
+
+
+def _normalize_place(p: Any) -> dict:
+    """旧フォーマット（文字列）を新フォーマット（dict）に変換する。"""
+    if isinstance(p, str):
+        return {"name": p, "floor": "", "support": ""}
+    return {
+        "name": p.get("name", ""),
+        "floor": p.get("floor", ""),
+        "support": p.get("support", ""),
+    }
 
 
 def _ensure_config_file() -> Path:
@@ -129,12 +152,10 @@ def load_config() -> AppConfig:
 
     male_members = data.get("male_members", DEFAULT_MALE_MEMBERS)
     female_members = data.get("female_members", DEFAULT_FEMALE_MEMBERS)
-    male_places = data.get("male_places", DEFAULT_MALE_PLACES)
-    female_places = data.get("female_places", DEFAULT_FEMALE_PLACES)
+    male_places = [_normalize_place(p) for p in data.get("male_places", DEFAULT_MALE_PLACES)]
+    female_places = [_normalize_place(p) for p in data.get("female_places", DEFAULT_FEMALE_PLACES)]
     male_place_ng = data.get("male_place_ng", {}) or {}
     female_place_ng = data.get("female_place_ng", {}) or {}
-    stairs_split_threshold = data.get("stairs_split_threshold", STAIRS_SPLIT_THRESHOLD)
-    male_places_extended = data.get("male_places_extended", DEFAULT_MALE_PLACES_EXTENDED)
     skip_weekends_holidays = data.get("skip_weekends_holidays", DEFAULT_SKIP_WEEKENDS_HOLIDAYS)
 
     return AppConfig(
@@ -144,8 +165,6 @@ def load_config() -> AppConfig:
         female_places=female_places,
         male_place_ng=male_place_ng,
         female_place_ng=female_place_ng,
-        stairs_split_threshold=stairs_split_threshold,
-        male_places_extended=male_places_extended,
         skip_weekends_holidays=skip_weekends_holidays,
     )
 
@@ -172,8 +191,8 @@ def save_members_and_ng(
 
 
 def save_places(
-    male_places: List[str],
-    female_places: List[str],
+    male_places: List[dict],
+    female_places: List[dict],
 ) -> None:
     """掃除場所をconfig.yamlに書き戻す"""
     path = _ensure_config_file()
